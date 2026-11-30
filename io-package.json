@@ -1,8 +1,21 @@
 {
   "common": {
     "name": "nubert-sub",
-    "version": "0.4.6",
+    "version": "0.4.7",
     "news": {
+      "0.4.7": {
+        "en": "New states input, auto power and LED mode, 5 s wait before switching after connecting, D-Bus match rule leak fixed",
+        "de": "Neue Datenpunkte Eingang, Auto Power und LED-Modus, 5 s Wartezeit vor dem Schalten nach dem Verbinden, D-Bus-Match-Rule-Leck behoben",
+        "ru": "Новые состояния: вход, автовключение и режим светодиода, ожидание 5 с перед переключением после подключения, исправлена утечка правил D-Bus",
+        "pt": "Novos estados entrada, ligação automática e modo LED, espera de 5 s antes de comutar após ligar, corrigida fuga de regras D-Bus",
+        "nl": "Nieuwe states ingang, automatisch aan en LED-modus, 5 s wachten voor schakelen na verbinden, lek van D-Bus-matchregels opgelost",
+        "fr": "Nouveaux états entrée, mise en marche automatique et mode LED, attente de 5 s avant commutation après connexion, fuite de règles D-Bus corrigée",
+        "it": "Nuovi stati ingresso, accensione automatica e modalità LED, attesa di 5 s prima della commutazione dopo la connessione, corretta perdita di regole D-Bus",
+        "es": "Nuevos estados entrada, encendido automático y modo LED, espera de 5 s antes de conmutar tras conectar, corregida fuga de reglas D-Bus",
+        "pl": "Nowe stany wejście, automatyczne włączanie i tryb LED, 5 s oczekiwania przed przełączeniem po połączeniu, naprawiony wyciek reguł D-Bus",
+        "uk": "Нові стани: вхід, автовмикання та режим світлодіода, очікування 5 с перед перемиканням після підключення, виправлено витік правил D-Bus",
+        "zh-cn": "新增输入、自动开机和 LED 模式状态，连接后切换前等待 5 秒，修复 D-Bus 匹配规则泄漏"
+      },
       "0.4.6": {
         "en": "Object names in all 11 languages, timer limits enforced in code, search error text translated by admin, link to manufacturer",
         "de": "Objektnamen in allen 11 Sprachen, Timer-Grenzen auch im Code, Fehlertext der Suche über Admin übersetzt, Link zum Hersteller",

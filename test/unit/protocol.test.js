@@ -44,6 +44,28 @@ test('parse status replies', () => {
     assert.deepEqual(P.parse([0x1e]).states, {});
 });
 
+test('input, auto power and LED', () => {
+    assert.deepEqual(P.encode('input', 0), [0x0f, 0x01, 0x00]);
+    assert.deepEqual(P.encode('input', 'wireless'), [0x0f, 0x01, 0x01]);
+    assert.deepEqual(P.encode('input', 'AUX'), [0x0f, 0x01, 0x00]);
+    assert.throws(() => P.encode('input', 2));
+    assert.deepEqual(P.encode('autoPower', true), [0x1b, 0x01, 0x01]);
+    assert.deepEqual(P.encode('autoPower', false), [0x1b, 0x01, 0x00]);
+    assert.deepEqual(P.encode('led', 0), [0x45, 0x01, 0x00]);
+    assert.deepEqual(P.encode('led', 'auto dim'), [0x45, 0x01, 0x01]);
+    assert.deepEqual(P.encode('led', 'autoOff'), [0x45, 0x01, 0x02]);
+    assert.throws(() => P.encode('led', 3));
+    assert.throws(() => P.encode('led', 'blink'));
+    assert.deepEqual(P.parse([0x0e, 0x01, 0x01]).states, { input: 1 });
+    assert.deepEqual(P.parse([0x0e, 0x01, 0x07]).states, {});
+    assert.deepEqual(P.parse([0x1a, 0x01, 0x01]).states, { autoPower: true });
+    assert.deepEqual(P.parse([0x44, 0x01, 0x02]).states, { led: 2 });
+});
+
+test('status request asks for all values', () => {
+    assert.equal(P.STATUS_REQ[1], P.STATUS_REQ.length - 2);
+});
+
 test('parse firmware', () => {
     const r = P.parse([0x02, 0x05, 0x01, ...Buffer.from('1.23')]);
     assert.deepEqual(r.firmware, { index: 1, text: '1.23' });

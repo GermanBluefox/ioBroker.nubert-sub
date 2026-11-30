@@ -2,7 +2,7 @@
 
 [English README](../../README.md)
 
-Steuert einen **Nubert X-Sub** Subwoofer aus ioBroker per Bluetooth LE: an/Standby, Pegel, Tiefpass, Phase.
+Steuert einen **Nubert X-Sub** Subwoofer aus ioBroker per Bluetooth LE: an/Standby, Pegel, Tiefpass, Phase, Eingang (AUX/Wireless), Auto Power und LED-Licht.
 Hersteller: [Nubert electronic GmbH](https://www.nubert.de/).
 **Inoffiziell**, nicht von Nubert. Nutzung auf eigene Gefahr.
 

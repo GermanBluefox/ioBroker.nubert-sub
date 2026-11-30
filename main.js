@@ -14,11 +14,15 @@ const utils = require('@iobroker/adapter-core');
 const { createBluetooth } = require('node-ble');
 const { Variant } = require('dbus-next');
 const P = require('./lib/protocol');
+const { fixMatchRules } = require('./lib/dbusfix');
 const NAMES = require('./lib/names');
 
 const MAC_RE = /^([0-9A-F]{2}:){5}[0-9A-F]{2}$/;
 const CONNECT_ATTEMPTS = 5;
 const WAKE_DELAY = 4000; // the sub needs a moment after power-on before it reports values
+// Right after a new connection the sub confirms a power command but sometimes does not execute it
+// (seen after longer idle times). Waiting a few seconds after connecting avoids that.
+const POWER_SETTLE = 5000;
 
 /**
  * D-Bus helper of node-ble objects (not part of the node-ble typings).
@@ -27,6 +31,7 @@ const WAKE_DELAY = 4000; // the sub needs a moment after power-on before it repo
  * @property {(name: string, value: unknown) => Promise<void>} set set a D-Bus property
  * @property {(name: string) => Promise<unknown>} prop read a D-Bus property
  * @property {(name: string, ...args: unknown[]) => Promise<unknown>} callMethod call a D-Bus method
+ * @property {() => void} removeListeners drop the PropertiesChanged subscription
  */
 
 /**
@@ -88,6 +93,29 @@ const STATES = {
         write: true,
         name: { en: 'Phase 180°', de: 'Phase 180°' },
     },
+    input: {
+        type: 'number',
+        role: 'media.input',
+        read: true,
+        write: true,
+        states: P.INPUTS,
+        name: { en: 'Input', de: 'Eingang' },
+    },
+    autoPower: {
+        type: 'boolean',
+        role: 'switch',
+        read: true,
+        write: true,
+        name: { en: 'Auto power (on with signal)', de: 'Auto Power (an bei Signal)' },
+    },
+    led: {
+        type: 'number',
+        role: 'level.mode',
+        read: true,
+        write: true,
+        states: P.LED_MODES,
+        name: { en: 'LED light', de: 'LED-Licht' },
+    },
     roomEq: {
         type: 'boolean',
         role: 'indicator',
@@ -138,6 +166,7 @@ class NubertSub extends utils.Adapter {
         super({ ...options, name: 'nubert-sub' });
         this.queue = Promise.resolve();
         this.conn = null;
+        this.connectedAt = 0;
         this.fw = {};
         this.readbackTimer = null;
         this.idleTimer = null;
@@ -157,6 +186,9 @@ class NubertSub extends utils.Adapter {
         this.destroyBt = ble.destroy;
         // without this an unreachable system D-Bus would crash the adapter
         bleInternals(this.bt).dbus.on('error', e => this.log.warn(`D-Bus: ${e.message}`));
+        // dbus-next 0.10.2 never releases signal match rules (see lib/dbusfix.js)
+        const dbus = /** @type {unknown} */ (bleInternals(this.bt).dbus);
+        fixMatchRules(/** @type {import('./lib/dbusfix').MatchBus} */ (dbus));
 
         this.mac = String(this.config.mac || '')
             .trim()
@@ -299,6 +331,7 @@ class NubertSub extends utils.Adapter {
                 await this.delay(500);
                 await this.write(P.INDICATION_ON);
                 await this.delay(500);
+                this.connectedAt = Date.now();
                 return;
             } catch (e) {
                 last = e;
@@ -392,6 +425,8 @@ class NubertSub extends utils.Adapter {
         try {
             conn.char.removeAllListeners('valuechanged');
             await conn.char.stopNotifications().catch(() => {});
+            // node-ble keeps the characteristic's PropertiesChanged subscription otherwise
+            bleInternals(conn.char).helper.removeListeners();
             await conn.device.disconnect();
         } catch (e) {
             this.log.debug(`disconnect: ${e.message}`);
@@ -537,6 +572,13 @@ class NubertSub extends utils.Adapter {
         this.log.debug(`command ${key} = ${state.val}`);
         this.scheduleReadback();
         this.enqueue(key, async () => {
+            if (key === 'power') {
+                const wait = this.connectedAt + POWER_SETTLE - Date.now();
+                if (wait > 0) {
+                    this.log.debug(`waiting ${wait} ms after connecting before switching`);
+                    await this.delay(wait);
+                }
+            }
             await this.write(bytes);
             if (key === 'power' && bytes[2] === 0x00) {
                 await this.delay(WAKE_DELAY);
