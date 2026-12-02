@@ -184,6 +184,14 @@ class NubertSub extends utils.Adapter {
      * @returns {import('./lib/transport').BleTransport} the transport
      */
     createTransport() {
+        if (this.config.source === 'gateway') {
+            const { GatewayTransport } = require('./lib/transport-gateway');
+            const gateway =
+                String(this.config.gatewayInstance || '')
+                    .trim()
+                    .replace(/^system\.adapter\./, '') || 'ble-gateway.0';
+            return new GatewayTransport(this, gateway);
+        }
         // node-ble and dbus-next are loaded only here, never in gateway mode
         const { DirectTransport } = require('./lib/transport-direct');
         return new DirectTransport(this, String(this.config.hci || '').trim());
